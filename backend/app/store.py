@@ -13,26 +13,14 @@ dependencies, which matters on a machine without a C++ build toolchain.
 import sqlite3
 import threading
 from contextlib import contextmanager
-from typing import Optional
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
-from .config import VECTOR_DB_PATH, settings
+from .config import VECTOR_DB_PATH
 from .ingestion import Chunk
+from .llm import embed_texts
 
-_embedder_lock = threading.Lock()
-_embedder: Optional[SentenceTransformer] = None
 _db_lock = threading.Lock()
-
-
-def get_embedder() -> SentenceTransformer:
-    global _embedder
-    if _embedder is None:
-        with _embedder_lock:
-            if _embedder is None:
-                _embedder = SentenceTransformer(settings.embedding_model)
-    return _embedder
 
 
 @contextmanager
@@ -73,10 +61,7 @@ class VectorStore:
     def add_chunks(self, chunks: list[Chunk], filename: str, doc_type: str) -> None:
         if not chunks:
             return
-        embedder = get_embedder()
-        embeddings = embedder.encode(
-            [c.text for c in chunks], normalize_embeddings=True, show_progress_bar=False
-        ).astype(np.float32)
+        embeddings = embed_texts([c.text for c in chunks])
 
         rows = [
             (

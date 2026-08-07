@@ -6,10 +6,16 @@ from pydantic import BaseModel, Field
 class DocumentInfo(BaseModel):
     doc_id: str
     filename: str
-    doc_type: Literal["policy", "regulation", "other"]
+    # Only two kinds matter: a policy is the thing being audited, a regulation is
+    # what it's audited against. Gap Analysis pairs exactly one of each, so a third
+    # catch-all type had no behaviour attached beyond a grey badge.
+    doc_type: Literal["policy", "regulation"]
     num_chunks: int
     num_pages: Optional[int] = None
     redacted_pii_count: int = 0
+    # {"EMAIL": 1, "PHONE": 1} -- which kinds of PII were scrubbed, not just how many.
+    redacted_pii: dict[str, int] = Field(default_factory=dict)
+    redacted_pii_summary: str = ""
 
 
 class Citation(BaseModel):
@@ -75,4 +81,8 @@ class MetricsResponse(BaseModel):
     accuracy_rate: Optional[float]
     avg_latency_ms: float
     escalation_rate: float
+    # The baseline is a configured assumption; the saving is derived from it minus
+    # measured response time. Exposed separately so the UI can attribute it honestly.
+    manual_baseline_minutes: float
     avg_time_saved_minutes: float
+    total_time_saved_minutes: float

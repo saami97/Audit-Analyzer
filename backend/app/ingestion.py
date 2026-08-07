@@ -10,6 +10,7 @@ clause, never a mid-sentence fragment.
 
 import re
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -151,7 +152,8 @@ def parse_and_chunk(
 ) -> tuple[list[Chunk], Optional[int], int]:
     """Parse a PDF/DOCX/TXT file into structure-aware, PII-redacted chunks.
 
-    Returns (chunks, num_pages, redacted_count).
+    Returns (chunks, num_pages, redaction_counts) where redaction_counts maps
+    each PII pattern name to how many values of that kind were scrubbed.
     """
     suffix = path.suffix.lower()
     if suffix == ".pdf":
@@ -170,12 +172,12 @@ def parse_and_chunk(
     sections = _build_sections(lines)
 
     chunks: list[Chunk] = []
-    redacted_total = 0
+    redacted_total: Counter = Counter()
     order = 0
     for section in sections:
         for piece in _split_long_section(section.text, target_tokens, overlap_tokens):
-            clean_text, redacted_count = redact(piece)
-            redacted_total += redacted_count
+            clean_text, redacted_counts = redact(piece)
+            redacted_total.update(redacted_counts)
             chunks.append(
                 Chunk(
                     chunk_id=f"{doc_id}::{order}::{uuid.uuid4().hex[:8]}",

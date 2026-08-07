@@ -18,7 +18,8 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 from .config import settings
-from .store import get_embedder, vector_store
+from .llm import embed_texts
+from .store import vector_store
 
 logger = logging.getLogger(__name__)
 
@@ -84,8 +85,17 @@ def hybrid_retrieve(query: str, doc_ids: list[str], top_k: Optional[int] = None)
     if not records:
         return []
 
-    embedder = get_embedder()
-    query_emb = np.array(embedder.encode([query], normalize_embeddings=True)[0])
+    query_emb = embed_texts([query])[0]
+
+    stored_dim = len(records[0]["embedding"])
+    if query_emb.shape[0] != stored_dim:
+        raise RuntimeError(
+            f"Embedding dimension mismatch: the index holds {stored_dim}-dim vectors but the "
+            f"configured embedding model produces {query_emb.shape[0]}-dim. Delete "
+            "backend/data/vectors.sqlite3 and re-upload the documents after changing the "
+            "embedding model."
+        )
+
     dense_scores = np.array([float(np.dot(query_emb, np.array(r["embedding"]))) for r in records])
 
     tokenized_corpus = [_tokenize(r["text"]) for r in records]

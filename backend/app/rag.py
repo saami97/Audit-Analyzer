@@ -20,16 +20,14 @@ config -- swapping providers never touches this file.
 
 import json
 import math
-import os
 import re
 import time
 from dataclasses import dataclass, field
 from typing import Optional
 
-import litellm
-
 from . import audit_log
 from .config import settings
+from .llm import complete_chat, has_credentials  # noqa: F401  (re-exported for callers)
 from .models import Citation
 from .retrieval import RetrievedChunk, hybrid_retrieve
 
@@ -41,50 +39,6 @@ _REFUSAL_MARKERS = [
     "no documents uploaded",
     "no matching content",
 ]
-
-# litellm resolves provider credentials from the process environment based on the
-# model's "<provider>/..." prefix. This map lets us fail fast with a clear message
-# instead of surfacing litellm's raw auth error when a key is missing.
-_PROVIDER_ENV_VARS = {
-    "anthropic": "ANTHROPIC_API_KEY",
-    "openai": "OPENAI_API_KEY",
-    "azure": "AZURE_API_KEY",
-    "gemini": "GEMINI_API_KEY",
-    "vertex_ai": "GOOGLE_APPLICATION_CREDENTIALS",
-    "groq": "GROQ_API_KEY",
-    "mistral": "MISTRAL_API_KEY",
-    "cohere": "COHERE_API_KEY",
-    "bedrock": "AWS_ACCESS_KEY_ID",
-}
-
-
-def _provider_env_var(model: str) -> Optional[str]:
-    provider = model.split("/", 1)[0] if "/" in model else "anthropic"
-    return _PROVIDER_ENV_VARS.get(provider)
-
-
-def has_provider_key(model: str) -> bool:
-    """Used by the /api/health check -- true if the configured model's provider
-    either needs no key (e.g. a local Ollama model) or its key is present."""
-    env_var = _provider_env_var(model)
-    return env_var is None or bool(os.environ.get(env_var))
-
-
-def _ensure_provider_key(model: str) -> None:
-    env_var = _provider_env_var(model)
-    if env_var and not os.environ.get(env_var):
-        raise RuntimeError(f"Model '{model}' requires {env_var} to be set. Add it to a .env file at the project root.")
-
-
-def complete_chat(model: str, messages: list[dict], max_tokens: int) -> str:
-    """Run one chat completion through litellm and return the response text."""
-    _ensure_provider_key(model)
-    try:
-        resp = litellm.completion(model=model, messages=messages, max_tokens=max_tokens)
-    except Exception as exc:
-        raise RuntimeError(f"LLM call to '{model}' failed: {exc}") from exc
-    return (resp.choices[0].message.content or "").strip()
-
 
 SYSTEM_PROMPT = """You are AuditLens, a compliance co-pilot that helps auditors interpret \
 uploaded policy and regulatory documents.

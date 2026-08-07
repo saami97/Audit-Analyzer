@@ -15,12 +15,7 @@ import uuid
 from contextlib import contextmanager
 from typing import Optional
 
-from .config import AUDIT_DB_PATH
-
-# Rough baseline: a manual clause lookup + read typically takes an auditor
-# several minutes; used only to produce an illustrative "time saved" metric
-# for the demo dashboard, not a scientifically measured figure.
-ASSUMED_MANUAL_LOOKUP_MINUTES = 6.0
+from .config import AUDIT_DB_PATH, settings
 
 _lock = threading.Lock()
 
@@ -77,18 +72,39 @@ def init_db() -> None:
             )
             """
         )
+        # Added after the first release: per-type redaction breakdown. Documents
+        # indexed before this column existed keep working and simply report no
+        # breakdown alongside their total.
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(documents)")}
+        if "redacted_pii_json" not in cols:
+            conn.execute("ALTER TABLE documents ADD COLUMN redacted_pii_json TEXT")
 
 
 def register_document(
-    doc_id: str, filename: str, doc_type: str, num_chunks: int, num_pages: Optional[int], redacted_pii_count: int
+    doc_id: str,
+    filename: str,
+    doc_type: str,
+    num_chunks: int,
+    num_pages: Optional[int],
+    redacted_pii: dict,
 ) -> None:
     with _db() as conn:
         conn.execute(
             """
-            INSERT INTO documents (doc_id, filename, doc_type, num_chunks, num_pages, redacted_pii_count, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO documents (doc_id, filename, doc_type, num_chunks, num_pages,
+                                   redacted_pii_count, redacted_pii_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (doc_id, filename, doc_type, num_chunks, num_pages, redacted_pii_count, time.time()),
+            (
+                doc_id,
+                filename,
+                doc_type,
+                num_chunks,
+                num_pages,
+                sum(redacted_pii.values()),
+                json.dumps(dict(redacted_pii)),
+                time.time(),
+            ),
         )
 
 
@@ -173,7 +189,13 @@ def get_metrics() -> dict:
     rated = up + down
     accuracy_rate = (up / rated) if rated else None
     escalation_rate = (escalations / total) if total else 0.0
-    avg_time_saved = ASSUMED_MANUAL_LOOKUP_MINUTES if total else 0.0
+
+    # Net saving per question = assumed manual effort minus the time the tool
+    # actually took. Only the baseline is assumed; the subtrahend is measured from
+    # the audit log, so the figure degrades honestly when responses are slow.
+    baseline = settings.manual_lookup_minutes
+    answered_minutes = (avg_latency / 60000.0) if total else 0.0
+    net_per_query = max(0.0, baseline - answered_minutes) if total else 0.0
 
     return {
         "total_questions": total,
@@ -182,5 +204,7 @@ def get_metrics() -> dict:
         "accuracy_rate": accuracy_rate,
         "avg_latency_ms": avg_latency,
         "escalation_rate": escalation_rate,
-        "avg_time_saved_minutes": avg_time_saved,
+        "manual_baseline_minutes": baseline,
+        "avg_time_saved_minutes": round(net_per_query, 2),
+        "total_time_saved_minutes": round(net_per_query * total, 1),
     }

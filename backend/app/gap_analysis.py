@@ -19,8 +19,8 @@ import time
 from typing import Optional
 
 from .config import settings
+from .llm import complete_chat
 from .models import Citation, GapFinding
-from .rag import complete_chat
 from .retrieval import hybrid_retrieve
 from .store import vector_store
 
@@ -81,7 +81,7 @@ def _build_comparison_blocks(
         }
         lines = [f"[{reg_tag}] REGULATION - {meta['filename']} > {meta['heading_path']}\n{reg['text']}"]
 
-        matches = hybrid_retrieve(reg["text"], [policy_doc_id], top_k=3)
+        matches = hybrid_retrieve(reg["text"], [policy_doc_id], top_k=settings.gap_policy_matches_per_clause)
         if matches:
             for j, m in enumerate(matches, start=1):
                 p_tag = f"{reg_tag}P{j}"

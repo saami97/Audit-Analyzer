@@ -27,13 +27,14 @@ interactive, conversational means to query policy documents contextually."*
 ## Architecture
 
 ```
-frontend/            Vanilla HTML/JS + Tailwind (CDN) — no build step
+frontend/            Vanilla HTML/JS + Tailwind (CDN), shadcn/ui design tokens — no build step
 backend/app/
   ingestion.py        Structure-aware chunking (headings/clauses, not fixed-size windows)
   redaction.py         Regex PII redaction pass, applied before anything is indexed
   store.py             SQLite-backed embedding store + local sentence-transformers embeddings
   retrieval.py         Hybrid retrieval: BM25 (exact terms) + dense embeddings + cross-encoder rerank
-  rag.py                Grounded generation (via litellm, any provider) + grounding verification + confidence scoring
+  llm.py                Single entry point for all model traffic — chat + embeddings, via litellm
+  rag.py                Grounded generation + grounding verification + confidence scoring
   gap_analysis.py       Clause-by-clause policy-vs-regulation comparison
   audit_log.py          SQLite: full Q&A audit trail + document registry + metrics
   export.py             Markdown/PDF transcript export
@@ -60,9 +61,11 @@ sample_data/           Synthetic, fictional demo policy + regulation (generate_s
 - **litellm over a provider SDK (e.g. the `anthropic` package) for LLM calls** — the app talks to
   models through litellm's unified `completion()` interface instead of a vendor-specific client.
   `GENERATION_MODEL`/`GROUNDING_MODEL` are plain `"<provider>/<model>"` strings (see
-  [config.py](backend/app/config.py)); swapping to `openai/gpt-4o` or `gemini/gemini-2.5-pro` is a
-  one-line `.env` change, not a code change. `rag.complete_chat()` is the single call site both
-  `rag.py` and `gap_analysis.py` route through.
+  [config.py](backend/app/config.py)); swapping to `openai/gpt-4o`, `gemini/gemini-2.5-pro`, or an
+  OpenAI-compatible gateway is a `.env` change, not a code change. Every model call in the app —
+  generation, grounding verification, summarization, gap analysis, and optionally embeddings —
+  goes through [llm.py](backend/app/llm.py), so there is exactly one place that knows about
+  providers.
 
 ## Responsible AI
 
@@ -71,13 +74,15 @@ sample_data/           Synthetic, fictional demo policy + regulation (generate_s
 - No legal-advice overreach: the system prompt explicitly frames answers as interpretation, and
   defers final judgment calls to a human compliance officer.
 - PII-like patterns (emails, phone numbers, SSNs, card numbers) are redacted before indexing.
+  Redaction is type-preserving and auditable: the sidebar reports exactly what was scrubbed
+  ("1 email address, 1 phone number redacted") and the source viewer marks each removal inline,
+  so a reviewer can verify *what* was taken out and *where* without the value ever being stored.
 - Every answer is logged with its full evidence trail (citations, confidence, grounding verdict).
 - Demo data is synthetic/fictional (see `sample_data/`) — no real corporate policy content.
 
 ## Setup
 
-**Requirements:** Python 3.11+, an API key for whichever LLM provider you point at (Anthropic by
-default; see below for others).
+**Requirements:** Python 3.11+, and an API key for whichever LLM endpoint you point at.
 
 ```bash
 cd backend
@@ -90,14 +95,52 @@ Copy the env template and add your key:
 
 ```bash
 cp ../.env.example ../.env
-# edit .env and set ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-**Using a different provider:** all LLM calls go through [litellm](https://github.com/BerriAI/litellm),
-so swapping providers is a `.env` change, not a code change. Set `GENERATION_MODEL` /
-`GROUNDING_MODEL` to a litellm `"<provider>/<model>"` string (e.g. `openai/gpt-4o`,
-`gemini/gemini-2.5-pro`) and add that provider's API key. See `.env.example` for the full list of
-provider key names litellm looks for.
+### Pointing at an LLM
+
+All model traffic goes through [litellm](https://github.com/BerriAI/litellm) in
+[llm.py](backend/app/llm.py), so the endpoint is pure configuration.
+
+**Option A — an OpenAI-compatible gateway** (the hackathon default):
+
+```ini
+LLM_BASE_URL=https://genailab.tcs.in
+LLM_API_KEY=<key issued at the event>
+LLM_VERIFY_SSL=False
+GENERATION_MODEL=openai/genailab-maas-sonnet-4.6
+GROUNDING_MODEL=openai/genailab-maas-Haiku-4.5
+```
+
+The `openai/` prefix is **required and load-bearing**. litellm splits the model string on the
+first `/` to choose a provider, so `openai/<id>` routes through the OpenAI-compatible client and
+forwards `<id>` to the gateway verbatim. Prefix it with anything else — e.g. `azure_ai/...` — and
+litellm claims the string for its own native handler and sends a truncated model id to the wrong
+place. `LLM_VERIFY_SSL=False` is litellm's equivalent of `httpx.Client(verify=False)` — needed
+for gateways behind a self-signed or TLS-inspecting certificate.
+
+Verified working on this gateway: `genailab-maas-sonnet-4.6` (~4 s), `genailab-maas-Haiku-4.5`
+(~2 s), `genailab-maas-gpt-4o` (~1 s), `azure/genailab-maas-gpt-4.1-mini` / `-nano` (~1 s), and
+`azure/genailab-maas-text-embedding-3-large` (3072-dim). **`genailab-maas-DeepSeek-V3-0324` is
+deprecated** and returns HTTP 410, despite appearing in the gateway's own sample code.
+
+**Option B — a provider's native API** (leave `LLM_BASE_URL` empty):
+
+```ini
+LLM_BASE_URL=
+LLM_VERIFY_SSL=True
+GENERATION_MODEL=anthropic/claude-sonnet-5
+GROUNDING_MODEL=anthropic/claude-haiku-4-5-20251001
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+### Embeddings
+
+Local `sentence-transformers` by default — no API cost, works offline, and retrieval keeps
+working even if the gateway is down. To embed through the gateway instead, set
+`USE_GATEWAY_EMBEDDINGS=True`. That changes vector dimensionality, so delete
+`backend/data/vectors.sqlite3` and re-upload the documents afterwards; retrieval raises an
+explicit dimension-mismatch error rather than failing obscurely if you forget.
 
 Generate the synthetic demo documents (optional, but recommended for the demo):
 
@@ -152,5 +195,8 @@ Two environment issues showed up when standing this up on Windows and are worth 
   log and document/embedding index are persisted to SQLite.
 - Gap analysis caps at 20 regulation clauses per run to bound latency/cost; a production version
   would map-reduce across batches for large regulations.
+- The "review time saved" metric subtracts *measured* response time from an *assumed* 6-minute
+  manual clause lookup (`MANUAL_LOOKUP_MINUTES`). The baseline is a configured assumption, not an
+  observed figure — a pilot would calibrate it against a real manual baseline.
 - PII redaction is regex-based, not a full NER pipeline — sufficient for the demo, not a
   production-grade DLP control.

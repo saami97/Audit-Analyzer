@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,16 +7,16 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="text-slate-900 h-screen flex flex-col overflow-hidden text-[14px]">
+<body class="strong h-screen flex flex-col overflow-hidden text-[14px]">
 
-<header class="app-header text-white px-5 py-2.5 flex items-center justify-between shrink-0">
+<header class="app-header px-5 py-2.5 flex items-center justify-between shrink-0">
   <div class="flex items-center gap-2.5">
-    <div class="brand-mark w-8 h-8 rounded-lg flex items-center justify-center text-white">
+    <div class="brand-mark w-8 h-8 rounded-lg flex items-center justify-center">
       <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
     </div>
     <div>
-      <div class="font-bold leading-tight tracking-tight">AuditLens</div>
-      <div class="text-[10.5px] text-slate-400 leading-tight">Compliance co-pilot · not legal advice</div>
+      <div class="app-title font-bold leading-tight tracking-tight">AuditLens</div>
+      <div class="app-subtitle text-[10.5px] leading-tight">Compliance co-pilot · not legal advice</div>
     </div>
   </div>
 
@@ -35,34 +35,36 @@
     </button>
   </nav>
 
-  <div id="apiStatus" class="status-pill"></div>
+  <div class="flex items-center gap-2">
+    <button id="themeToggle" class="icon-btn" title="Switch theme" aria-label="Switch colour theme"></button>
+    <div id="apiStatus" class="status-pill"></div>
+  </div>
 </header>
 
 <div class="flex-1 min-h-0 flex">
 
   <!-- LEFT: documents -->
-  <aside class="w-72 shrink-0 border-r border-slate-200 bg-white flex flex-col">
-    <div class="p-3.5 border-b border-slate-200">
-      <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Upload document</div>
-      <select id="uploadType" class="w-full text-[13px] border border-slate-300 rounded-lg px-2.5 py-1.5 mb-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+  <aside class="panel-surface panel-left w-72 shrink-0 border-r hairline flex flex-col">
+    <div class="panel-section p-3.5">
+      <div class="section-label mb-2">Upload document</div>
+      <select id="uploadType" class="w-full text-[13px] field px-2.5 py-1.5 mb-2">
         <option value="policy">Company Policy</option>
         <option value="regulation">Regulation</option>
-        <option value="other">Other</option>
       </select>
-      <label id="dropzone" class="dropzone block border-2 border-dashed border-slate-300 rounded-xl p-4 text-center cursor-pointer">
+      <label id="dropzone" class="dropzone block border-2 border-dashed hairline rounded-xl p-4 text-center cursor-pointer">
         <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md" class="hidden" />
-        <svg class="icon-lg mx-auto mb-1.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 000-9 6 6 0 00-11.6 1.6A4 4 0 007 19h10.5z"/><path d="M12 12v6"/><path d="M9 15l3-3 3 3"/></svg>
-        <span id="uploadLabel" class="text-[12px] text-slate-500 leading-snug block">Drop a file here, or <span class="text-blue-600 font-medium">browse</span><br/>PDF · DOCX · TXT</span>
+        <svg class="icon-lg mx-auto mb-1.5 subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 000-9 6 6 0 00-11.6 1.6A4 4 0 007 19h10.5z"/><path d="M12 12v6"/><path d="M9 15l3-3 3 3"/></svg>
+        <span id="uploadLabel" class="text-[12px] muted leading-snug block">Drop a file here, or <span class="link font-medium">browse</span><br/>PDF · DOCX · TXT</span>
       </label>
-      <div id="uploadProgress" class="hidden text-[12px] text-slate-500 mt-2 flex items-center gap-1.5"><span class="spinner"></span> Uploading &amp; indexing…</div>
+      <div id="uploadProgress" class="hidden text-[12px] muted mt-2 flex items-center gap-1.5"><span class="spinner"></span> Uploading &amp; indexing…</div>
     </div>
     <div class="flex-1 overflow-y-auto p-3.5">
-      <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Documents</div>
+      <div class="section-label mb-2">Documents</div>
       <div id="docList" class="space-y-2"></div>
     </div>
-    <div class="p-3 border-t border-slate-200 bg-slate-50">
-      <div class="flex gap-2 text-[11px] text-slate-500 leading-snug">
-        <svg class="icon-sm shrink-0 mt-0.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+    <div class="p-3 border-t hairline surface-card/70">
+      <div class="flex gap-2 text-[11px] muted leading-snug">
+        <svg class="icon-sm shrink-0 mt-0.5 subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
         <span>Synthetic/anonymized demo data recommended. PII-like patterns are auto-redacted before indexing.</span>
       </div>
     </div>
@@ -73,8 +75,8 @@
 
     <section id="panel-chat" class="tab-panel flex-1 min-h-0 flex flex-col">
       <div id="chatMessages" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
-      <div class="border-t border-slate-200 bg-white p-3 shrink-0">
-        <div class="flex gap-2 items-end bg-slate-100 rounded-2xl p-1.5 pl-4 focus-within:ring-2 focus-within:ring-blue-400 transition-shadow">
+      <div class="composer-bar p-3 shrink-0">
+        <div class="composer-field flex gap-2 items-end p-1.5 pl-4">
           <textarea id="chatInput" rows="1" placeholder="Ask about the uploaded document(s)…"
             class="chat-input flex-1 resize-none bg-transparent py-1.5 text-[13.5px] focus:outline-none max-h-32"></textarea>
           <button id="sendBtn" title="Send" class="btn-primary w-9 h-9 shrink-0" style="border-radius: 9999px;">
@@ -82,8 +84,8 @@
           </button>
         </div>
         <div class="flex justify-between items-center mt-1.5 px-1">
-          <span class="text-[10.5px] text-slate-400">Answers are grounded to uploaded documents only</span>
-          <button id="exportBtn" class="flex items-center gap-1.5 text-[11.5px] text-slate-500 hover:text-blue-600 font-medium">
+          <span class="text-[10.5px] subtle">Answers are grounded to uploaded documents only</span>
+          <button id="exportBtn" class="flex items-center gap-1.5 text-[11.5px] muted hover:link font-medium">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
             Export transcript
           </button>
@@ -93,34 +95,34 @@
 
     <section id="panel-gap" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto p-6">
       <div class="max-w-3xl">
-        <h2 class="font-bold text-xl mb-1 flex items-center gap-2 text-slate-900">
-          <svg class="icon-lg text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/><path d="M9 12l2 2 4-4"/></svg>
+        <h2 class="font-bold text-xl mb-1 flex items-center gap-2 strong">
+          <svg class="icon-lg" style="color:var(--info-fg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/><path d="M9 12l2 2 4-4"/></svg>
           Gap &amp; Conflict Analysis
         </h2>
-        <p class="text-[13px] text-slate-500 mb-5">Compares an uploaded policy against an uploaded regulation, clause by clause, and flags conflicts and coverage gaps.</p>
+        <p class="text-[13px] muted mb-5">Compares an uploaded policy against an uploaded regulation, clause by clause, and flags conflicts and coverage gaps.</p>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 mb-5">
+        <div class="control-card p-4 mb-5">
           <div class="grid grid-cols-2 gap-3 mb-3">
             <div>
-              <label class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 block mb-1">Policy document</label>
-              <select id="gapPolicySelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+              <label class="text-[11px] font-semibold uppercase tracking-wide muted block mb-1">Policy document</label>
+              <select id="gapPolicySelect" class="w-full field px-2.5 py-1.5 text-[13px]"></select>
             </div>
             <div>
-              <label class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 block mb-1">Regulation document</label>
-              <select id="gapRegSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+              <label class="text-[11px] font-semibold uppercase tracking-wide muted block mb-1">Regulation document</label>
+              <select id="gapRegSelect" class="w-full field px-2.5 py-1.5 text-[13px]"></select>
             </div>
           </div>
-          <label class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 block mb-1">Focus question (optional)</label>
+          <label class="text-[11px] font-semibold uppercase tracking-wide muted block mb-1">Focus question (optional)</label>
           <input id="gapFocus" placeholder="e.g. data retention and Article 17 (right to erasure)"
-            class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-[13px] mb-3 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            class="w-full field px-3 py-1.5 text-[13px] mb-3" />
           <button id="runGapBtn" class="btn-primary text-[13px] px-4 py-2">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             Run Gap Analysis
           </button>
         </div>
 
-        <div id="gapSummary" class="mb-4 text-[13px] bg-blue-50 border border-blue-200 text-blue-900 rounded-xl p-4 hidden flex gap-2.5">
-          <svg class="icon shrink-0 mt-0.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <div id="gapSummary" class="mb-4 text-[13px] gap-summary border rounded-xl p-4 hidden flex gap-2.5">
+          <svg class="icon shrink-0 mt-0.5" style="color:var(--info-fg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           <span id="gapSummaryText"></span>
         </div>
         <div id="gapResults" class="space-y-3"></div>
@@ -128,25 +130,25 @@
     </section>
 
     <section id="panel-metrics" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto p-6">
-      <h2 class="font-bold text-xl mb-1 flex items-center gap-2 text-slate-900">
-        <svg class="icon-lg text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10"/><path d="M12 19V4"/><path d="M20 19v-7"/></svg>
+      <h2 class="font-bold text-xl mb-1 flex items-center gap-2 strong">
+        <svg class="icon-lg" style="color:var(--info-fg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10"/><path d="M12 19V4"/><path d="M20 19v-7"/></svg>
         Demo Metrics Dashboard
       </h2>
-      <p class="text-[13px] text-slate-500 mb-5">Question accuracy, review-time reduction, and escalation rate — tracked live from the audit log.</p>
+      <p class="text-[13px] muted mb-5">Question accuracy, review-time reduction, and escalation rate — tracked live from the audit log.</p>
       <div id="metricsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-3 max-w-4xl"></div>
     </section>
   </main>
 
   <!-- RIGHT: citation viewer -->
-  <aside class="w-96 shrink-0 border-l border-slate-200 bg-white flex flex-col">
-    <div class="p-3 border-b border-slate-200 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 shrink-0">
+  <aside class="panel-surface panel-right w-96 shrink-0 border-l hairline flex flex-col">
+    <div class="panel-section p-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide muted shrink-0">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
         Source Viewer
       </div>
-      <select id="viewerDocSelect" class="text-[11.5px] border border-slate-300 rounded-lg px-1.5 py-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+      <select id="viewerDocSelect" class="text-[11.5px] field px-1.5 py-1 min-w-0"></select>
     </div>
-    <div id="viewerContent" class="flex-1 overflow-y-auto p-3.5 text-[13px] leading-relaxed text-slate-700"></div>
+    <div id="viewerContent" class="flex-1 overflow-y-auto p-3.5 text-[13px] leading-relaxed muted"></div>
   </aside>
 </div>
 

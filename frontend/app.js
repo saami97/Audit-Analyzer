@@ -30,6 +30,13 @@ const ICON_PATHS = {
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   zap: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/>',
+  // Deliberately distinct from checkCircle/xCircle: those denote the grounding
+  // verdict in the same meta row, and reusing them for the rating control made
+  // the two read as the same thing.
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+  thumbsUp: '<path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9A2 2 0 0019.7 9z"/><path d="M7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>',
+  thumbsDown: '<path d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9A2 2 0 004.3 15z"/><path d="M17 2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3"/>',
 };
 
 function icon(name, cls = "icon") {
@@ -48,6 +55,27 @@ async function api(path, opts = {}) {
   }
   const ct = res.headers.get("content-type") || "";
   return ct.includes("application/json") ? res.json() : res;
+}
+
+// ---------- Theme ----------
+// Both themes are pure token swaps -- no component has a light or dark variant,
+// which is what --on-brand buys us: the button paints the accent gradient and
+// --on-brand text in either theme without knowing which one is active.
+function applyTheme(name) {
+  document.documentElement.dataset.theme = name;
+  localStorage.setItem("auditlens_theme", name);
+  const btn = $("#themeToggle");
+  if (btn) {
+    btn.innerHTML = icon(name === "dark" ? "sun" : "moon", "icon-sm");
+    btn.title = name === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  }
+}
+
+function initTheme() {
+  applyTheme(localStorage.getItem("auditlens_theme") || "dark");
+  $("#themeToggle").addEventListener("click", () =>
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")
+  );
 }
 
 // ---------- Tabs ----------
@@ -70,15 +98,15 @@ async function checkHealth() {
   try {
     const h = await api("/api/health");
     if (h.llm_configured) {
-      pill.innerHTML = `<span class="status-dot bg-emerald-400"></span> ${escapeHtml(h.generation_model || "Connected")}`;
-      pill.style.color = "#6ee7b7";
+      pill.className = "status-pill status-ok";
+      pill.innerHTML = `<span class="status-dot"></span> ${escapeHtml(h.generation_model || "Connected")}`;
     } else {
-      pill.innerHTML = '<span class="status-dot bg-amber-400 pulse-dot"></span> API key not set';
-      pill.style.color = "#fcd34d";
+      pill.className = "status-pill status-warn";
+      pill.innerHTML = '<span class="status-dot pulse-dot"></span> API key not set';
     }
   } catch (e) {
-    pill.innerHTML = '<span class="status-dot bg-red-400"></span> API unreachable';
-    pill.style.color = "#fca5a5";
+    pill.className = "status-pill status-error";
+    pill.innerHTML = '<span class="status-dot"></span> API unreachable';
   }
 }
 
@@ -101,9 +129,10 @@ function renderDocList() {
   container.innerHTML = "";
   if (state.documents.length === 0) {
     container.innerHTML = `
-      <div class="text-center py-8 px-2">
-        ${icon("inbox", "icon-lg mx-auto mb-2 text-slate-300")}
-        <div class="text-[12px] text-slate-400">No documents yet.<br/>Upload a policy or regulation to get started.</div>
+      <div class="empty-state">
+        <div class="empty-icon">${icon("inbox", "icon-lg")}</div>
+        <div class="empty-title">No documents yet</div>
+        <div class="empty-body">Upload a policy — and a regulation, to unlock gap analysis.</div>
       </div>`;
     return;
   }
@@ -112,17 +141,24 @@ function renderDocList() {
     el.className = "doc-card animate-in";
     el.innerHTML = `
       <div class="flex items-start gap-2.5">
-        <input type="checkbox" class="mt-1 doc-check accent-blue-500 w-3.5 h-3.5" data-id="${doc.doc_id}" ${state.selectedDocIds.has(doc.doc_id) ? "checked" : ""}/>
-        <div class="w-7 h-7 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 mt-0.5">
+        <input type="checkbox" class="mt-1 doc-check w-3.5 h-3.5" data-id="${doc.doc_id}" ${state.selectedDocIds.has(doc.doc_id) ? "checked" : ""}/>
+        <div class="w-7 h-7 doc-icon flex items-center justify-center shrink-0 mt-0.5">
           ${icon("fileText", "icon-sm")}
         </div>
         <div class="flex-1 min-w-0">
-          <div class="text-[12.5px] font-medium truncate text-slate-800" title="${doc.filename}">${doc.filename}</div>
+          <div class="text-[12.5px] font-medium truncate strong" title="${doc.filename}">${doc.filename}</div>
           <div class="flex items-center gap-1.5 mt-1">
             <span class="badge ${badgeClass(doc.doc_type)}">${doc.doc_type}</span>
-            <span class="text-[10.5px] text-slate-400">${doc.num_chunks} chunks${doc.num_pages ? " · " + doc.num_pages + "p" : ""}</span>
+            <span class="text-[10.5px] subtle">${doc.num_chunks} chunks${doc.num_pages ? " · " + doc.num_pages + "p" : ""}</span>
           </div>
-          ${doc.redacted_pii_count > 0 ? `<div class="text-[10.5px] text-amber-600 mt-1 flex items-center gap-1">${icon("alertCircle", "icon-sm")} ${doc.redacted_pii_count} PII pattern(s) redacted</div>` : ""}
+          ${
+            doc.redacted_pii_count > 0
+              ? `<div class="pii-note mt-1" title="Redacted before indexing — the value never reached the vector store or the model">
+                   ${icon("alertCircle", "icon-sm")}
+                   <span>${escapeHtml(doc.redacted_pii_summary || `${doc.redacted_pii_count} PII pattern(s)`)} redacted</span>
+                 </div>`
+              : ""
+          }
           <div class="flex gap-1 mt-1.5 -ml-1">
             <button class="icon-btn view-doc" data-id="${doc.doc_id}" title="View source">${icon("eye", "icon-sm")}</button>
             <button class="icon-btn danger del-doc" data-id="${doc.doc_id}" title="Delete">${icon("trash", "icon-sm")}</button>
@@ -200,9 +236,21 @@ function renderViewerDocSelect() {
   sel.onchange = () => sel.value && loadDocContent(sel.value);
 }
 
+function renderViewerEmptyState() {
+  $("#viewerContent").innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">${icon("bookOpen", "icon-lg")}</div>
+      <div class="empty-title">No source open</div>
+      <div class="empty-body">
+        Click a citation chip on any answer, or pick a document above, to see the
+        exact clause it came from — highlighted in place.
+      </div>
+    </div>`;
+}
+
 async function loadDocContent(docId, highlightChunkId = null) {
   const container = $("#viewerContent");
-  container.innerHTML = `<div class="flex items-center gap-2 text-slate-400 text-[12px] p-2"><span class="spinner"></span> Loading…</div>`;
+  container.innerHTML = `<div class="flex items-center gap-2 subtle text-[12px] p-2"><span class="spinner"></span> Loading…</div>`;
   const data = await api(`/api/documents/${docId}/content`);
   state.viewerDocId = docId;
   $("#viewerDocSelect").value = docId;
@@ -212,7 +260,13 @@ async function loadDocContent(docId, highlightChunkId = null) {
     block.className = "chunk-block";
     block.dataset.chunkId = c.chunk_id;
     const pageLabel = c.page ? ` · p.${c.page}` : "";
-    block.innerHTML = `<div class="heading">${escapeHtml(c.heading_path)}${pageLabel}</div><div>${escapeHtml(c.text)}</div>`;
+    // Make the redaction placeholders stand out so an auditor can see at a glance
+    // what was scrubbed and exactly where, without the value ever being stored.
+    const body = escapeHtml(c.text).replace(
+      /\[REDACTED_([A-Z]+)\]/g,
+      (_m, kind) => `<span class="redacted" title="A ${kind.toLowerCase()} was removed here before indexing">${icon("alertCircle", "icon-sm")}${kind}</span>`
+    );
+    block.innerHTML = `<div class="heading">${escapeHtml(c.heading_path)}${pageLabel}</div><div>${body}</div>`;
     container.appendChild(block);
   });
   if (highlightChunkId) highlightChunk(highlightChunkId);
@@ -246,6 +300,26 @@ function escapeHtml(s) {
   return div.innerHTML;
 }
 
+// Minimal Markdown renderer. Models format answers with headings, bold and bullets;
+// without this the UI shows the raw ## and ** characters. Input is HTML-escaped
+// first, so every pattern below operates on inert text and can't inject markup.
+function renderMarkdown(text) {
+  let h = escapeHtml(text);
+  h = h.replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>');
+  h = h.replace(/^\s*#{1,6}\s+(.+)$/gm, '<div class="md-h">$1</div>');
+  h = h.replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, '<div class="md-hr"></div>');
+  h = h.replace(/^\s*&gt;\s?(.*)$/gm, '<div class="md-quote">$1</div>');
+  h = h.replace(/^\s*(?:[-*•])\s+(.+)$/gm, '<div class="md-li">$1</div>');
+  h = h.replace(/^\s*(\d+)\.\s+(.+)$/gm, '<div class="md-li md-num"><span>$1.</span>$2</div>');
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  h = h.replace(/(^|[^*\w])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  // Block elements already break the line; drop the newline that followed them so
+  // the <br> pass below doesn't add a second blank line.
+  h = h.replace(/<\/div>\n+/g, "</div>");
+  h = h.replace(/\n{2,}/g, '<div class="md-gap"></div>').replace(/\n/g, "<br/>");
+  return h;
+}
+
 function confidenceClass(conf) {
   if (conf >= 0.75) return "high";
   if (conf >= 0.55) return "med";
@@ -269,7 +343,7 @@ function appendAssistantMessage(result) {
   const row = document.createElement("div");
   row.className = "msg-row animate-in";
 
-  const answerHtml = escapeHtml(result.answer).replace(/\[(\d+)\]/g, (m, n) => {
+  const answerHtml = renderMarkdown(result.answer).replace(/\[(\d+)\]/g, (m, n) => {
     const idx = parseInt(n, 10) - 1;
     return result.citations[idx]
       ? `<button class="citation-chip cite-ref" data-idx="${idx}" style="padding:1px 6px;font-size:10.5px;">[${n}]</button>`
@@ -289,9 +363,9 @@ function appendAssistantMessage(result) {
   const bubble = document.createElement("div");
   bubble.className = "msg-bubble bubble-assistant px-4 py-3 text-[13.5px]";
   bubble.innerHTML = `
-    <div class="whitespace-pre-wrap leading-relaxed">${answerHtml}</div>
+    <div class="md leading-relaxed">${answerHtml}</div>
     ${chips ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${chips}</div>` : ""}
-    <div class="flex items-center gap-2.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+    <div class="flex items-center gap-2.5 mt-2.5 pt-2 border-t hairline text-[11px] subtle">
       <span class="flex items-center gap-1.5" title="Confidence: ${(result.confidence * 100).toFixed(0)}%">
         <span class="confidence-bar-track"><span class="confidence-bar-fill conf-${cc}" style="width:${Math.round(result.confidence * 100)}%"></span></span>
         ${(result.confidence * 100).toFixed(0)}%
@@ -300,9 +374,10 @@ function appendAssistantMessage(result) {
       <span>${result.latency_ms}ms</span>
       ${
         !isWelcome
-          ? `<span class="ml-auto flex gap-1">
-        <button class="fb-btn" data-rating="up" title="Helpful">${icon("checkCircle", "icon-sm")}</button>
-        <button class="fb-btn" data-rating="down" title="Not helpful">${icon("xCircle", "icon-sm")}</button>
+          ? `<span class="ml-auto flex items-center gap-1">
+        <span class="fb-label">Helpful?</span>
+        <button class="fb-btn" data-rating="up" title="Yes — this answer was helpful" aria-label="Rate helpful">${icon("thumbsUp", "icon-sm")}</button>
+        <button class="fb-btn" data-rating="down" title="No — this answer was not helpful" aria-label="Rate not helpful">${icon("thumbsDown", "icon-sm")}</button>
       </span>`
           : ""
       }
@@ -315,13 +390,29 @@ function appendAssistantMessage(result) {
   );
   bubble.querySelectorAll(".fb-btn").forEach((btn) =>
     btn.addEventListener("click", async () => {
-      await api("/api/chat/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ qa_id: result.qa_id, rating: btn.dataset.rating }),
-      });
+      const group = btn.parentElement;
+      try {
+        await api("/api/chat/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ qa_id: result.qa_id, rating: btn.dataset.rating }),
+        });
+      } catch (e) {
+        // Without this the promise rejected silently and the button simply did
+        // nothing, which is indistinguishable from the feature being broken.
+        const label = group.querySelector(".fb-label");
+        if (label) {
+          label.textContent = "Couldn't save";
+          label.classList.add("fb-error");
+        }
+        return;
+      }
       bubble.querySelectorAll(".fb-btn").forEach((b) => b.classList.remove("selected-up", "selected-down"));
       btn.classList.add(btn.dataset.rating === "up" ? "selected-up" : "selected-down");
+      const label = group.querySelector(".fb-label");
+      if (label) label.textContent = "Thanks";
+      // Keep the dashboard truthful if it's already on screen.
+      if (!$("#panel-metrics").classList.contains("hidden")) loadMetrics();
     })
   );
 
@@ -337,7 +428,7 @@ function appendThinking() {
   row.className = "msg-row animate-in";
   row.innerHTML = `
     <div class="avatar avatar-assistant">${icon("shieldCheck", "icon-sm")}</div>
-    <div class="msg-bubble bubble-assistant px-4 py-2.5 text-[13px] flex items-center gap-2 text-slate-400">
+    <div class="msg-bubble bubble-assistant px-4 py-2.5 text-[13px] flex items-center gap-2 subtle">
       <span class="spinner"></span> retrieving &amp; reasoning…
     </div>`;
   $("#chatMessages").appendChild(row);
@@ -368,7 +459,7 @@ async function sendMessage() {
     const row = document.createElement("div");
     row.className = "msg-row animate-in";
     row.innerHTML = `<div class="avatar avatar-assistant">${icon("shieldCheck", "icon-sm")}</div>
-      <div class="msg-bubble px-4 py-2.5 text-[13px] rounded-2xl bg-red-50 border border-red-200 text-red-600">${icon("alertTriangle", "icon-sm inline mr-1")}${escapeHtml(e.message)}</div>`;
+      <div class="msg-bubble px-4 py-2.5 text-[13px] error-bubble">${icon("alertTriangle", "icon-sm inline mr-1")}${escapeHtml(e.message)}</div>`;
     $("#chatMessages").appendChild(row);
     row.scrollIntoView({ behavior: "smooth", block: "end" });
   }
@@ -437,10 +528,10 @@ async function runGapAnalysis() {
       el.innerHTML = `
         <div class="flex items-center justify-between mb-1.5">
           <span class="severity-badge">${icon(meta.icon, "icon-sm")}${meta.label}</span>
-          <span class="text-[11px] text-slate-400">${escapeHtml(f.regulation_clause)}</span>
+          <span class="text-[11px] subtle">${escapeHtml(f.regulation_clause)}</span>
         </div>
-        <div class="text-[13px] text-slate-700">${escapeHtml(f.explanation)}</div>
-        ${f.policy_clause ? `<div class="text-[11.5px] text-slate-500 mt-1.5">Matched policy section: <span class="font-medium">${escapeHtml(f.policy_clause)}</span></div>` : ""}
+        <div class="text-[13px] muted">${escapeHtml(f.explanation)}</div>
+        ${f.policy_clause ? `<div class="text-[11.5px] muted mt-1.5">Matched policy section: <span class="font-medium">${escapeHtml(f.policy_clause)}</span></div>` : ""}
         <div class="flex flex-wrap gap-1.5 mt-2.5">${chips}</div>
       `;
       container.appendChild(el);
@@ -451,7 +542,7 @@ async function runGapAnalysis() {
       btn2.addEventListener("click", () => showCitation(citation));
     });
   } catch (e) {
-    $("#gapResults").innerHTML = `<div class="text-[13px] text-red-500 flex items-center gap-1.5">${icon("alertTriangle", "icon-sm")}${escapeHtml(e.message)}</div>`;
+    $("#gapResults").innerHTML = `<div class="text-[13px] error-text flex items-center gap-1.5">${icon("alertTriangle", "icon-sm")}${escapeHtml(e.message)}</div>`;
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
@@ -465,30 +556,46 @@ function statTile(label, value, sub, iconName) {
       <div class="flex items-start justify-between mb-2">
         <div class="stat-icon">${icon(iconName, "icon")}</div>
       </div>
-      <div class="text-2xl font-bold text-slate-900">${value}</div>
-      <div class="text-[11.5px] text-slate-500 mt-0.5">${label}</div>
-      ${sub ? `<div class="text-[10.5px] text-slate-400 mt-1">${sub}</div>` : ""}
+      <div class="text-2xl font-bold strong">${value}</div>
+      <div class="text-[11.5px] muted mt-0.5">${label}</div>
+      ${sub ? `<div class="text-[10.5px] subtle mt-1">${sub}</div>` : ""}
     </div>`;
 }
 
 async function loadMetrics() {
   const m = await api("/api/metrics");
+  const rated = m.thumbs_up + m.thumbs_down;
   const acc = m.accuracy_rate === null ? "—" : (m.accuracy_rate * 100).toFixed(0) + "%";
+  // "—" on its own reads as broken; say what populates it.
+  const accSub = rated
+    ? `${m.thumbs_up} helpful / ${m.thumbs_down} not helpful · ${rated} of ${m.total_questions} rated`
+    : "Rate an answer with 👍 / 👎 to populate this";
   $("#metricsGrid").innerHTML = [
     statTile("Questions answered", m.total_questions, null, "chat"),
-    statTile("Answer accuracy", acc, `${m.thumbs_up} helpful / ${m.thumbs_down} not helpful`, "checkCircle"),
+    statTile("Answer accuracy", acc, accSub, "thumbsUp"),
     statTile("Avg. response time", (m.avg_latency_ms / 1000).toFixed(1) + "s", null, "clock"),
     statTile("Escalation rate", (m.escalation_rate * 100).toFixed(0) + "%", "flagged for compliance review", "alertTriangle"),
-    statTile("Est. time saved / query", m.avg_time_saved_minutes.toFixed(1) + " min", "vs. manual clause lookup", "zap"),
+    // Headline the cumulative figure, but attribute the assumption in the subtitle
+    // rather than presenting an unqualified number as if it were measured.
+    statTile(
+      "Est. review time saved",
+      m.total_time_saved_minutes >= 60
+        ? (m.total_time_saved_minutes / 60).toFixed(1) + " hrs"
+        : m.total_time_saved_minutes.toFixed(0) + " min",
+      `${m.avg_time_saved_minutes.toFixed(1)} min/query · assumes ${m.manual_baseline_minutes} min manual lookup, less measured response time`,
+      "zap"
+    ),
   ].join("");
 }
 
 // ---------- Wiring ----------
 function init() {
+  initTheme();
   initTabs();
   initDropzone();
   checkHealth();
   loadDocuments();
+  renderViewerEmptyState();
 
   $("#fileInput").addEventListener("change", (e) => {
     const file = e.target.files[0];
