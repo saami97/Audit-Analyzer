@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AuditLens — Pitch Slide</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
+  body { margin: 0; background: #e2e8f0; }
+  .slide {
+    width: 1280px;
+    height: 720px;
+    margin: 24px auto;
+    background:
+      radial-gradient(900px 420px at 8% -10%, rgba(37,99,235,0.08), transparent 60%),
+      radial-gradient(700px 380px at 100% 0%, rgba(14,165,233,0.06), transparent 55%),
+      #f4f6fb;
+    box-shadow: 0 20px 50px -20px rgba(11,31,63,0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .hdr {
+    background: linear-gradient(100deg, #0b1f3f 0%, #14336b 100%);
+    position: relative;
+  }
+  .hdr::after {
+    content: "";
+    position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: linear-gradient(90deg, #2563eb, #0ea5e9, transparent 85%);
+    opacity: 0.8;
+  }
+  .brand-mark {
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    box-shadow: 0 3px 10px -2px rgba(37,99,235,0.55);
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, #2563eb, #0ea5e9);
+  }
+  .card-icon {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: #eff6ff; color: #2563eb;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-icon svg { width: 15px; height: 15px; }
+  .card h3 { font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #0f172a; }
+  .card li { font-size: 11px; line-height: 1.35; color: #475569; }
+  .card li::marker { color: #2563eb; }
+</style>
+</head>
+<body>
+
+<div class="slide">
+  <!-- Header -->
+  <div class="hdr text-white px-8 py-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="brand-mark w-10 h-10 rounded-lg flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="font-extrabold text-xl leading-tight tracking-tight">AuditLens</div>
+        <div class="text-[11px] text-slate-300 leading-tight">AI-Powered Policy &amp; Audit Assistant — Compliance co-pilot, not a chatbot on a PDF</div>
+      </div>
+    </div>
+    <div class="text-right text-[10.5px] text-slate-300 leading-snug">
+      <div>RAG · Hybrid Retrieval · Grounding Verification</div>
+      <div>litellm multi-provider · Responsible AI by design</div>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="flex-1 p-4 grid grid-cols-4 grid-rows-2 gap-3">
+
+    <!-- 1. Problem -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+        <h3>Problem</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>Manual policy/regulation review slows audit cycles</li>
+        <li>No conversational way to query docs in context</li>
+        <li>→ inconsistent outcomes, longer cycles, missed risk</li>
+      </ul>
+    </div>
+
+    <!-- 2. Solution -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></div>
+        <h3>Solution — AuditLens</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>Upload policy + regulation, ask questions, get cited answers</li>
+        <li>Proactive Gap/Conflict Analysis, clause-by-clause</li>
+        <li>Confidence flags, export transcripts, live metrics dashboard</li>
+      </ul>
+    </div>
+
+    <!-- 3. AI Concepts -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></div>
+        <h3>AI Concepts &amp; Why</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>RAG not fine-tuning — swap docs instantly</li>
+        <li>Structure-aware chunking — citations map to real clauses</li>
+        <li>Hybrid search (BM25+embeddings) + reranking — exact terms + meaning</li>
+        <li>litellm — provider-agnostic, no vendor lock-in</li>
+      </ul>
+    </div>
+
+    <!-- 4. Responsible AI -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Responsible AI</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>Refusal-first — never fills gaps with outside knowledge</li>
+        <li>2nd model independently fact-checks the 1st</li>
+        <li>Confidence + escalation flags — risk made visible</li>
+        <li>PII redaction, synthetic demo data, full audit trail</li>
+      </ul>
+    </div>
+
+    <!-- 5. Originality -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <h3>Originality</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>Not "chatbot on a PDF" — finds risk, doesn't wait for it</li>
+        <li>Hallucination risk shown, not hidden</li>
+        <li>Tool produces its own auditable evidence trail</li>
+      </ul>
+    </div>
+
+    <!-- 6. Metrics / Impact -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10"/><path d="M12 19V4"/><path d="M20 19v-7"/></svg></div>
+        <h3>Impact &amp; Metrics</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>Clause lookup: minutes → seconds</li>
+        <li>2-tier model routing cuts verification cost ~3x</li>
+        <li>Local embeddings — no per-query retrieval cost</li>
+        <li>Scales with document volume, not headcount</li>
+      </ul>
+    </div>
+
+    <!-- 7. Business Viability -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>
+        <h3>Business Viability</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>Buyer + budget exist: regulated-industry GRC teams</li>
+        <li>Per-seat SaaS, tiered; enterprise on-prem/VPC</li>
+        <li>Moat: compounding per-client Q&amp;A history + GRC integrations</li>
+      </ul>
+    </div>
+
+    <!-- 8. Collaboration -->
+    <div class="card p-3">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+        <h3>Collaboration</h3>
+      </div>
+      <ul class="list-disc pl-3.5 space-y-1">
+        <li>[Name] — retrieval / RAG pipeline</li>
+        <li>[Name] — gap analysis + responsible AI</li>
+        <li>[Name] — frontend / UX</li>
+        <li>[Name] — data, testing, demo</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="px-8 py-2 text-[10px] text-slate-400 border-t border-slate-200 flex justify-between shrink-0">
+    <span>Synthetic/anonymized demo data · Not legal advice · Human-in-the-loop by design</span>
+    <span>AuditLens</span>
+  </div>
+</div>
+
+</body>
+</html>

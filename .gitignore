@@ -1,0 +1,8 @@
+.env
+backend/.venv/
+backend/data/uploads/*
+backend/data/chroma/*
+backend/data/audit_log.sqlite3
+__pycache__/
+*.pyc
+.DS_Store
